@@ -279,7 +279,12 @@ function parseExpression(revToks: Token[], expectedEnd: TokenType): {[key: strin
       case TokenType.GreaterOrEq:
       case TokenType.Less:
       case TokenType.LessOrEq:
-        if (isValidToken(tok.type, next, gqlFieldCondition)) {
+        if (
+          isValidToken(tok.type, next, gqlFieldCondition) &&
+          fieldName.length > 0 &&
+          gqlFieldCondition[fieldName] != null &&
+          typeof gqlFieldCondition[fieldName] === 'object'
+        ) {
           //if (fieldNameSplit.length === 1) {
           const op = operator.find(o => o.type === tok.type);
           const gqlOp = op ? op.qglOp : '$eq';
