@@ -1,5 +1,7 @@
 # Dino
 
+> Devo is working on Dino!
+
 Dino is a web-based platform for **structured data collection, monitoring, and analysis**. It gives teams a single place to design forms, gather information from the field, track progress, and explore results — whether they are online or working in low-connectivity environments.
 
 Dino is developed by [Gnucoop](https://www.gnucoop.com) and released as free software under the AGPL-3.0 license.
