@@ -30,7 +30,8 @@ selector. Its only export is `jsConditionToQuery(formula, availableFields)`;
 - **Values** allowed after an operator: string, number, boolean, `null`, `undefined`.
   A value without a field/operator (including a bare string) or after a completed
   condition returns `{error: 'Token with value not allowed in that position.'}`.
-  Anything else in the value position returns the same error. A missing
+  A second token in the value position (e.g. `age > 1 5`, `name == "x" "y"`) also
+  returns that error because the value clears the permitted-token list. A missing
   value/operator at end of input returns `{error: 'Missing operator or value'}`.
 - **Logical operators:** `&&` builds `$and`, `||` builds `$or`; both require a
   complete current condition and a following condition. Leading `&&`/`||`,
@@ -57,7 +58,8 @@ selector. Its only export is `jsConditionToQuery(formula, availableFields)`;
   `name == "x" == "y"`), adjacent conditions, a field without a comparison, and a
   comparison operator followed by `&&`. Each case asserts a nonempty string error;
   valid `age` compounds guard the new field/logical-state checks.
-- Run with `yarn test:ci:material` (Angular `unit-test` builder, `runner: vitest`,
-  `runnerConfig: true` -> `vitest-base.config.ts`, setup `vitest-setup.ts`).
-  The suite cannot run without installed `node_modules` (`yarn` may also be absent
-  on `PATH`); assert parser behavior with direct calls in that case.
+- Run with `yarn test:ci:material` (`ng test material --watch=false`; Angular
+  `unit-test` builder, `runner: vitest`, `runnerConfig: true` -> `vitest-base.config.ts`,
+  setup `vitest-setup.ts`). The suite cannot run without installed `node_modules`
+  (`yarn` may also be absent on `PATH`); assert parser behavior with direct calls
+  in that case.
