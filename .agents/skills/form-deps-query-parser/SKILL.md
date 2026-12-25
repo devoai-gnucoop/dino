@@ -18,17 +18,27 @@ selector. Its only export is `jsConditionToQuery(formula, availableFields)`;
   are returned objects. Callers must check the result for an `error` key
   (`getQueryForMetric` in `form-deps-editor.ts` stores the whole result in
   `row.query_selector`; its `row.hasError` check is commented out).
+- **Complete-condition grammar:** a condition is `field comparison-operator value`;
+  compound conditions require `&&` or `||` between complete conditions. A field may
+  start a condition or follow a logical operator, but cannot follow an active field
+  condition. This rejects adjacent conditions such as `name == "x" age == 5` with
+  `{error: 'Operators and/or not allowed in that position.'}`.
 - **Comparison operators** (`= == === != !== < <= > >=`) map to `$eq $ne $lt $lte
-  $gt $gte` and are only valid immediately after a field. A leading operator, or an
-  operator after `&&`/`||` (even a completed condition), returns
-  `{error: 'operator not allowed'}`.
+  $gt $gte` and are only valid immediately after a field. A leading operator, a
+  repeated operator, an operator after a value, or an operator after `&&`/`||`
+  (even a completed condition) returns `{error: 'operator not allowed'}`.
 - **Values** allowed after an operator: string, number, boolean, `null`, `undefined`.
-  Anything else returns `{error: 'Token with value not allowed in that position.'}`;
-  a missing value/operator at end of input returns `{error: 'Missing operator or value'}`.
-- **Logical operators:** `&&` builds `$and`, `||` builds `$or`. Mixing both in one
-  formula is rejected (`use same operator in expression` / `Use only one type of
-  operator and/or in the formula.`); `||` in an incomplete condition returns
-  `Operators and/or not allowed in that position.`
+  A value without a field/operator (including a bare string) or after a completed
+  condition returns `{error: 'Token with value not allowed in that position.'}`.
+  Anything else in the value position returns the same error. A missing
+  value/operator at end of input returns `{error: 'Missing operator or value'}`.
+- **Logical operators:** `&&` builds `$and`, `||` builds `$or`; both require a
+  complete current condition and a following condition. Leading `&&`/`||`,
+  trailing `&&`/`||`, `name && age == 5`, and `name == && age == 5` are rejected;
+  incomplete logical combinations return `Operators and/or not allowed in that
+  position.`, while a trailing logical operator returns `Missing operator or value`.
+  Mixing both in one formula is rejected (`use same operator in expression` /
+  `Use only one type of operator and/or in the formula.`).
 - **Coercion:** numbers and booleans are coerced (`+tok.text`, `JSON.parse`) except
   for `metric_data.*` fields, where they stay strings. `null` -> `null`,
   `undefined` -> `undefined`; quoted strings have their quotes stripped.
@@ -42,6 +52,11 @@ selector. Its only export is `jsConditionToQuery(formula, availableFields)`;
   Keep malformed-input cases assertion pairs: `expect(...).not.toThrow()` plus an
   `toEqual({error: ...})` check, and keep valid simple/`$or`/`$and` controls to
   guard the query shapes.
+- The nine-case regression table covers trailing `||` and `&&`, leading `&&`, a
+  bare value, repeated comparison operators (`age > 1 < 5` and
+  `name == "x" == "y"`), adjacent conditions, a field without a comparison, and a
+  comparison operator followed by `&&`. Each case asserts a nonempty string error;
+  valid `age` compounds guard the new field/logical-state checks.
 - Run with `yarn test:ci:material` (Angular `unit-test` builder, `runner: vitest`,
   `runnerConfig: true` -> `vitest-base.config.ts`, setup `vitest-setup.ts`).
   The suite cannot run without installed `node_modules` (`yarn` may also be absent

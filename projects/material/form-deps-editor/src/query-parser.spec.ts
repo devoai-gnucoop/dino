@@ -23,7 +23,7 @@
 import {jsConditionToQuery} from './query-parser';
 
 describe('jsConditionToQuery', () => {
-  const availableFields = {name: {}};
+  const availableFields = {name: {}, age: {}};
 
   it.each(['= "x"', '== "x"', '!= "x"', '< "x"', '<= "x"', '> "x"', '>= "x"'])(
     'returns an error instead of throwing for the leading operator in %s',
@@ -44,6 +44,25 @@ describe('jsConditionToQuery', () => {
     });
   });
 
+  it.each([
+    ['name == "x" ||', 'Missing operator or value'],
+    ['name == "x" &&', 'Missing operator or value'],
+    ['&& name == "x"', 'Operators and/or not allowed in that position.'],
+    ['"x"', 'Token with value not allowed in that position.'],
+    ['age > 1 < 5', 'operator not allowed'],
+    ['name == "x" == "y"', 'operator not allowed'],
+    ['name == "x" age == 5', 'Operators and/or not allowed in that position.'],
+    ['name && age == 5', 'Operators and/or not allowed in that position.'],
+    ['name == && age == 5', 'Operators and/or not allowed in that position.'],
+  ])('returns an error instead of throwing for the malformed formula %s', (formula, error) => {
+    expect(() => jsConditionToQuery(formula, availableFields)).not.toThrow();
+
+    const result = jsConditionToQuery(formula, availableFields);
+    expect(result.error).toEqual(expect.any(String));
+    expect(result.error.length).toBeGreaterThan(0);
+    expect(result).toEqual({error});
+  });
+
   it('retains the query for a valid simple condition', () => {
     expect(jsConditionToQuery('name == "x"', availableFields)).toEqual({name: {$eq: 'x'}});
   });
@@ -57,6 +76,15 @@ describe('jsConditionToQuery', () => {
   it('retains the $and query for a valid compound condition', () => {
     expect(jsConditionToQuery('name == "x" && name == "y"', availableFields)).toEqual({
       $and: [{name: {$eq: 'x'}}, {name: {$eq: 'y'}}],
+    });
+  });
+
+  it('retains valid compound conditions using another available field', () => {
+    expect(jsConditionToQuery('name == "x" && age >= 18', availableFields)).toEqual({
+      $and: [{name: {$eq: 'x'}}, {age: {$gte: 18}}],
+    });
+    expect(jsConditionToQuery('age < 18 || age >= 18', availableFields)).toEqual({
+      $or: [{age: {$lt: 18}}, {age: {$gte: 18}}],
     });
   });
 });

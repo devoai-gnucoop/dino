@@ -196,16 +196,16 @@ function isValidToken(
   nextPermittedTypes: TokenType[],
   gqlFieldCondition: {[key: string]: any},
 ): boolean {
-  if (nextPermittedTypes.length) {
-    if (nextPermittedTypes.includes(tokType)) {
-      if (gqlFieldCondition == null || Object.keys(gqlFieldCondition).length === 0) {
-        return false;
-      }
-      return true;
-    }
+  if (nextPermittedTypes.length === 0) {
     return false;
   }
-  return true;
+  if (nextPermittedTypes.includes(tokType)) {
+    if (gqlFieldCondition == null || Object.keys(gqlFieldCondition).length === 0) {
+      return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 function isMetricDataAttribute(fieldName: string): boolean {
@@ -251,6 +251,9 @@ function parseExpression(revToks: Token[], expectedEnd: TokenType): {[key: strin
     let tok = revToks.pop() as Token;
     switch (tok.type) {
       case TokenType.Field:
+        if (gqlFieldCondition && Object.keys(gqlFieldCondition).length) {
+          return {error: 'Operators and/or not allowed in that position.'};
+        }
         gqlFieldCondition = {};
         fieldName = tok.text;
         // fieldNameSplit = fieldName.split('.');
@@ -330,14 +333,18 @@ function parseExpression(revToks: Token[], expectedEnd: TokenType): {[key: strin
         }
         break;
       case TokenType.And:
-        if ('$and' in gqlLogicCondition) {
-          gqlLogicCondition['$and'] = [...gqlLogicCondition['$and'], gqlFieldCondition];
-        } else if ('$or' in gqlLogicCondition) {
-          return {error: 'use same operator in expression'};
+        if (gqlFieldCondition && Object.keys(gqlFieldCondition).length && next.length === 0) {
+          if ('$and' in gqlLogicCondition) {
+            gqlLogicCondition['$and'] = [...gqlLogicCondition['$and'], gqlFieldCondition];
+          } else if ('$or' in gqlLogicCondition) {
+            return {error: 'use same operator in expression'};
+          } else {
+            gqlLogicCondition = {$and: [gqlFieldCondition]};
+          }
+          gqlFieldCondition = {};
         } else {
-          gqlLogicCondition = {$and: [gqlFieldCondition]};
+          return {error: 'Operators and/or not allowed in that position.'};
         }
-        gqlFieldCondition = {};
         break;
       case TokenType.Or:
         if (gqlFieldCondition && Object.keys(gqlFieldCondition).length && next.length === 0) {
@@ -361,7 +368,11 @@ function parseExpression(revToks: Token[], expectedEnd: TokenType): {[key: strin
     // Note that we don't consume the end token.
     const type = revToks[revToks.length - 1].type;
     if (type === expectedEnd) {
-      if (next.length > 0) {
+      if (
+        next.length > 0 ||
+        !gqlFieldCondition ||
+        Object.keys(gqlFieldCondition).length === 0
+      ) {
         return {error: 'Missing operator or value'};
       }
       if (Object.keys(gqlLogicCondition).length) {
