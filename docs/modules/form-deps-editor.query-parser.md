@@ -64,7 +64,7 @@ operators is rejected. Values can be strings, numbers, booleans, `null`, or
 `undefined`; numbers and booleans are coerced except for `metric_data.*` fields,
 where they remain strings.
 
-For example, with `availableFields = {name: {}}`:
+For example, with `availableFields = {name: {}, age: {}}`:
 
 ```ts
 jsConditionToQuery('name == "x"', availableFields);
