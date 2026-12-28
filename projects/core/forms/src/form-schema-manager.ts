@@ -392,6 +392,10 @@ export class FormSchemaManager extends DataModelManager<FormSchema> {
               catchError(err => throwError(() => err) as Observable<RxDocument<FormData>[]>),
             );
             extFormDataObs.push(query);
+          } else if (!isList) {
+            // Keep one result slot per eligible relationship so skipped metric-filtered
+            // dependencies cannot shift the documents assigned to later dependencies.
+            extFormDataObs.push(obsOf([]));
           }
         });
     }
@@ -879,8 +883,8 @@ export class FormSchemaManager extends DataModelManager<FormSchema> {
 
     const relevantRegexp = new RegExp(
       this._escapeRegExp('dino_permissions_begin||(') +
-      '(.*)' +
-      this._escapeRegExp(')||dino_permissions_end'),
+        '(.*)' +
+        this._escapeRegExp(')||dino_permissions_end'),
     );
     const relevantResults = conditionString.match(relevantRegexp);
     const relevant = relevantResults ? relevantResults[1] : null;
