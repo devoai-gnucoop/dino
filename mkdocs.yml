@@ -1,0 +1,12 @@
+# Created by Devo (T9). Material for MkDocs with tag filtering; offline-safe plugins only.
+site_name: "dino"
+docs_dir: "docs"
+theme:
+  name: material
+  features:
+    - navigation.indexes
+    - navigation.sections
+    - search.highlight
+plugins:
+  - search
+  - tags
